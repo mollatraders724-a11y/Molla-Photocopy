@@ -1,0 +1,87 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard - Molla Photocopy</title>
+<style>
+body{font-family:Arial;background:#eef2f7;padding:15px}
+.container{max-width:1100px;margin:auto}
+.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;background:white}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+button{padding:8px;background:#1769aa;color:white;border:0;border-radius:5px;cursor:pointer}
+a{color:#1769aa}
+input,select{padding:8px;margin:4px}
+.table-wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<h2>{{ shop }}</h2>
+<h3>অ্যাডমিন ড্যাশবোর্ড</h3>
+<p>মোট ফাইল: {{ total }}</p>
+<p>আজকের ফাইল: {{ today_count }}</p>
+<p>কাস্টমার আপলোড লিংক:</p>
+<input style="width:80%" value="{{ upload_url }}" readonly>
+<button onclick="navigator.clipboard.writeText('{{ upload_url }}')">Copy Link</button>
+<p><a href="{{ url_for('qr') }}" target="_blank">QR Code দেখুন</a></p>
+<form action="{{ url_for('logout') }}" method="POST">
+<button type="submit">Logout</button>
+</form>
+</div>
+
+<div class="card">
+<h3>জমা দেওয়া ফাইলসমূহ</h3>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>নাম</th>
+<th>ফাইল</th>
+<th>সাইজ</th>
+<th>তারিখ</th>
+<th>স্ট্যাটাস</th>
+<th>অ্যাকশন</th>
+</tr>
+</thead>
+<tbody>
+{% for item in items %}
+<tr>
+<td>{{ item.id }}</td>
+<td>{{ item.customer_name or 'নাম নেই' }}</td>
+<td>{{ item.original_name }}</td>
+<td>{{ "%.2f"|format(item.size / 1048576) }} MB</td>
+<td>{{ item.created_at }}</td>
+<td>
+<form action="{{ url_for('update_status', file_id=item.id) }}" method="POST">
+<select name="status">
+{% for s in ['নতুন','প্রিন্ট হচ্ছে','সম্পন্ন'] %}
+<option value="{{ s }}" {% if item.status == s %}selected{% endif %}>{{ s }}</option>
+{% endfor %}
+</select>
+<button type="submit">আপডেট</button>
+</form>
+</td>
+<td>
+<a href="{{ url_for('download', file_id=item.id) }}">Download</a>
+<br><br>
+<a href="{{ url_for('view_file', file_id=item.id) }}" target="_blank">View</a>
+<form action="{{ url_for('delete_file', file_id=item.id) }}" method="POST" onsubmit="return confirm('ফাইলটি মুছে ফেলবেন?')">
+<button type="submit">Delete</button>
+</form>
+</td>
+</tr>
+{% else %}
+<tr><td colspan="7">এখনো কোনো ফাইল জমা হয়নি।</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</body>
+</html>
