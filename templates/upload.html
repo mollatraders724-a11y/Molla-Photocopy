@@ -1,0 +1,34 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Upload - Molla Photocopy</title>
+<style>
+body{font-family:Arial;background:#eef2f7;padding:20px}
+.box{max-width:480px;margin:40px auto;background:white;padding:25px;border-radius:14px}
+input,button{width:100%;padding:13px;margin:12px 0;box-sizing:border-box}
+button{background:#087c50;color:white;border:0;border-radius:7px;font-size:16px}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>{{ shop }}</h2>
+<h3>আপনার ফাইল পাঠান</h3>
+{% with messages = get_flashed_messages() %}
+{% for message in messages %}
+<p>{{ message }}</p>
+{% endfor %}
+{% endwith %}
+<form method="POST" enctype="multipart/form-data">
+<label>আপনার নাম</label>
+<input type="text" name="customer_name" placeholder="নাম লিখুন">
+<label>ফাইল নির্বাচন করুন</label>
+<input type="file" name="files" multiple required>
+<p>সর্বোচ্চ ফাইল সাইজ: {{ max_mb }} MB</p>
+<button type="submit">ফাইল পাঠান</button>
+</form>
+</div>
+</body>
+</html>
