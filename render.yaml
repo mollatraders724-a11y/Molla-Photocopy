@@ -1,17 +1,11 @@
 services:
   - type: web
-    name: molla-smart-file-print
+    name: molla-smart-file-print-free
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120
-    disk:
-      name: molla-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
-      - key: DATA_DIR
-        value: /var/data
       - key: ADMIN_USER
         value: admin
       - key: ADMIN_PASSWORD
