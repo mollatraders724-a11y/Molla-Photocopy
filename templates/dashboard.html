@@ -1,87 +1,155 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="bn">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard - Molla Photocopy</title>
-<style>
-body{font-family:Arial;background:#eef2f7;padding:15px}
-.container{max-width:1100px;margin:auto}
-.card{background:white;padding:20px;border-radius:12px;margin-bottom:20px}
-table{width:100%;border-collapse:collapse;background:white}
-th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
-button{padding:8px;background:#1769aa;color:white;border:0;border-radius:5px;cursor:pointer}
-a{color:#1769aa}
-input,select{padding:8px;margin:4px}
-.table-wrap{overflow-x:auto}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>মোল্লা ট্রেডার্স | Smart Print Dashboard</title>
+<link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
 </head>
 <body>
-<div class="container">
-<div class="card">
-<h2>{{ shop }}</h2>
-<h3>অ্যাডমিন ড্যাশবোর্ড</h3>
-<p>মোট ফাইল: {{ total }}</p>
-<p>আজকের ফাইল: {{ today_count }}</p>
-<p>কাস্টমার আপলোড লিংক:</p>
-<input style="width:80%" value="{{ upload_url }}" readonly>
-<button onclick="navigator.clipboard.writeText('{{ upload_url }}')">Copy Link</button>
-<p><a href="{{ url_for('qr') }}" target="_blank">QR Code দেখুন</a></p>
-<form action="{{ url_for('logout') }}" method="POST">
-<button type="submit">Logout</button>
-</form>
+<div class="layout">
+<aside class="sidebar">
+<div class="logo">
+<div class="logo-mark">▣</div>
+<div><b>মোল্লা ট্রেডার্স</b><small>এন্ড ফটোকপি সেন্টার</small></div>
 </div>
+<nav>
+<a class="active" href="{{url_for('dashboard')}}">⌂ <span>ড্যাশবোর্ড</span></a>
+<a href="#files">▤ <span>ফাইল ম্যানেজমেন্ট</span></a>
+<a href="#queue">▣ <span>প্রিন্ট কিউ</span></a>
+<a href="#auto">⚡ <span>অটো প্রিন্ট</span></a>
+<a href="#qr">▦ <span>QR কোড</span></a>
+</nav>
+<div class="side-help"><b>সাহায্য লাগবে?</b><span>দোকানের প্রিন্টিং কম্পিউটার চালু রাখুন।</span></div>
+<div class="side-foot">Molla Smart File & Print<br>© 2026</div>
+</aside>
 
-<div class="card">
-<h3>জমা দেওয়া ফাইলসমূহ</h3>
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-<th>ID</th>
-<th>নাম</th>
-<th>ফাইল</th>
-<th>সাইজ</th>
-<th>তারিখ</th>
-<th>স্ট্যাটাস</th>
-<th>অ্যাকশন</th>
-</tr>
-</thead>
-<tbody>
-{% for item in items %}
-<tr>
-<td>{{ item.id }}</td>
-<td>{{ item.customer_name or 'নাম নেই' }}</td>
-<td>{{ item.original_name }}</td>
-<td>{{ "%.2f"|format(item.size / 1048576) }} MB</td>
-<td>{{ item.created_at }}</td>
-<td>
-<form action="{{ url_for('update_status', file_id=item.id) }}" method="POST">
-<select name="status">
-{% for s in ['নতুন','প্রিন্ট হচ্ছে','সম্পন্ন'] %}
-<option value="{{ s }}" {% if item.status == s %}selected{% endif %}>{{ s }}</option>
-{% endfor %}
-</select>
-<button type="submit">আপডেট</button>
+<main class="main">
+<header class="topbar">
+<div>
+<span class="eyebrow">ADMIN WORKSPACE</span>
+<h1>স্বাগতম, অ্যাডমিন 👋</h1>
+<p>আপনার ফাইল ও প্রিন্ট কার্যক্রম এক জায়গা থেকে পরিচালনা করুন।</p>
+</div>
+<form method="post" action="{{url_for('logout')}}">
+<button class="btn ghost">↪ লগআউট</button>
 </form>
+</header>
+
+{% with msgs=get_flashed_messages() %}
+{% for m in msgs %}<div class="flash">{{m}}</div>{% endfor %}
+{% endwith %}
+
+<section class="stats">
+<article class="stat blue"><span class="stat-icon">▤</span><div><small>মোট ফাইল</small><strong>{{total}}</strong></div></article>
+<article class="stat green"><span class="stat-icon">▦</span><div><small>আজকের ফাইল</small><strong>{{today_count}}</strong></div></article>
+<article class="stat amber"><span class="stat-icon">◷</span><div><small>অনুমোদনের অপেক্ষায়</small><strong>{{waiting}}</strong></div></article>
+<article class="stat purple"><span class="stat-icon">✓</span><div><small>প্রিন্ট সম্পন্ন</small><strong>{{completed}}</strong></div></article>
+</section>
+
+<section class="upload-banner" id="qr">
+<div class="upload-symbol">⇧</div>
+<div class="upload-info">
+<span class="eyebrow">CUSTOMER UPLOAD LINK</span>
+<h2>কাস্টমার ফাইল আপলোড লিংক</h2>
+<div class="copy-row">
+<input id="uploadLink" readonly value="{{upload_url}}">
+<button class="btn white" onclick="copyLink()">লিংক কপি করুন</button>
+</div>
+</div>
+<div class="qr-box">
+<img src="{{url_for('qr')}}" alt="Customer QR">
+<small>স্ক্যান করে ফাইল পাঠান</small>
+<a href="{{url_for('qr')}}" download="molla-upload-qr.png">QR ডাউনলোড</a>
+</div>
+</section>
+
+<section class="panel" id="queue">
+<div class="panel-head">
+<div><span class="eyebrow">WORKFLOW</span><h2>প্রিন্ট অনুমোদন কিউ</h2></div>
+<span class="pill live">● Approval Required</span>
+</div>
+<div class="notice">নতুন ফাইল আপলোড হলে এখানে অপেক্ষা করবে। Preview দেখে <b>অনুমোদন ও প্রিন্ট</b> চাপলেই দোকানের Windows Print Agent-এ কাজ পাঠানো হবে।</div>
+<div class="table-wrap" id="files">
+<table>
+<thead><tr><th>ফাইল / ID</th><th>কাস্টমার</th><th>আপলোড সময়</th><th>স্ট্যাটাস</th><th>অ্যাকশন</th></tr></thead>
+<tbody>
+{% for f in items %}
+<tr>
+<td><b>{{f.original_name}}</b><small>#{{f.id}} · {{(f.size/1024)|round(1)}} KB</small></td>
+<td>{{f.customer_name or 'নাম দেওয়া হয়নি'}}</td>
+<td>{{f.created_at}}</td>
+<td>
+<span class="status {% if f.status==waiting_status %}s-wait{% elif f.status==approved_status or f.status==printing_status %}s-work{% elif f.status==done_status %}s-done{% elif f.status==failed_status or f.status==rejected_status %}s-bad{% endif %}">{{f.status}}</span>
+{% if f.print_error %}<small class="error">{{f.print_error}}</small>{% endif %}
 </td>
 <td>
-<a href="{{ url_for('download', file_id=item.id) }}">Download</a>
-<br><br>
-<a href="{{ url_for('view_file', file_id=item.id) }}" target="_blank">View</a>
-<form action="{{ url_for('delete_file', file_id=item.id) }}" method="POST" onsubmit="return confirm('ফাইলটি মুছে ফেলবেন?')">
-<button type="submit">Delete</button>
+<div class="actions">
+<a class="btn tiny ghost" target="_blank" href="{{url_for('view_file',file_id=f.id)}}">দেখুন</a>
+<a class="btn tiny ghost" href="{{url_for('download',file_id=f.id)}}">ডাউনলোড</a>
+{% if f.status==waiting_status or f.status==failed_status %}
+<form method="post" action="{{url_for('approve_file',file_id=f.id)}}">
+<button class="btn tiny success">✓ অনুমোদন ও প্রিন্ট</button>
 </form>
+{% endif %}
+{% if f.status==waiting_status %}
+<form method="post" action="{{url_for('reject_file',file_id=f.id)}}">
+<button class="btn tiny danger" onclick="return confirm('ফাইলটি প্রত্যাখ্যান করবেন?')">প্রত্যাখ্যান</button>
+</form>
+{% endif %}
+<form method="post" action="{{url_for('delete_file',file_id=f.id)}}" onsubmit="return confirm('ফাইলটি স্থায়ীভাবে মুছবেন?')">
+<button class="btn tiny danger">মুছুন</button>
+</form>
+</div>
 </td>
 </tr>
 {% else %}
-<tr><td colspan="7">এখনো কোনো ফাইল জমা হয়নি।</td></tr>
+<tr><td colspan="5" class="empty">এখনও কোনো ফাইল আসেনি। উপরের QR কোড দিয়ে কাস্টমার ফাইল পাঠাতে পারবেন।</td></tr>
 {% endfor %}
 </tbody>
 </table>
 </div>
+</section>
+
+<section class="bottom-grid">
+<article class="panel auto-panel" id="auto">
+<div class="panel-head">
+<div><span class="eyebrow">LOCAL PRINT BRIDGE</span><h2>অটো প্রিন্ট সেটিংস</h2></div>
+<span class="pill live">● Approval ON</span>
+</div>
+<div class="auto-content">
+<div class="printer-icon">🖨️</div>
+<div>
+<b>অনুমোদনের পর অটোমেটিক প্রিন্ট</b>
+<p>কাস্টমার আপলোড → অ্যাডমিন অনুমোদন → দোকানের ডিফল্ট প্রিন্টার</p>
+<span class="status {% if agent_configured %}s-done{% else %}s-bad{% endif %}">
+{% if agent_configured %}Agent Token সেট করা আছে{% else %}Agent Token সেট করা হয়নি{% endif %}
+</span>
 </div>
 </div>
+<p class="muted">Windows কম্পিউটারে Print Agent চালু থাকতে হবে। Render নিজে দোকানের USB/Wi-Fi প্রিন্টারে পৌঁছাতে পারে না।</p>
+</article>
+
+<article class="panel">
+<div class="panel-head">
+<div><span class="eyebrow">SERVER</span><h2>সার্ভিস তথ্য</h2></div>
+<span class="pill neutral">Connected</span>
+</div>
+<p class="muted">অ্যাপ URL</p>
+<b class="url">{{base}}</b>
+<p class="muted">সার্ভার ও দোকানের কম্পিউটারের সংযোগ সচল রাখুন।</p>
+</article>
+</section>
+</main>
+</div>
+<script>
+function copyLink(){
+const x=document.getElementById('uploadLink');
+x.select();
+x.setSelectionRange(0,99999);
+navigator.clipboard.writeText(x.value).then(()=>alert('আপলোড লিংক কপি হয়েছে'));
+}
+</script>
 </body>
 </html>
