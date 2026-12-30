@@ -1,27 +1,44 @@
-মোল্লা স্মার্ট ফাইল & প্রিন্ট — Render Free Hosting পরীক্ষামূলক প্যাকেজ
+মোল্লা QuickDrop — Dashboard Redesign + Approval-based Auto Print
 
-এই প্যাকেজে Flask অ্যাপের app.py, লগইন, ড্যাশবোর্ড, কাস্টমার আপলোড, QR কোড, ফাইল ডাউনলোড/দেখা/প্রিন্ট, স্ট্যাটাস এবং ডিলিট সুবিধা আছে।
+এই সংস্করণে আছে:
+- নতুন responsive Bengali admin dashboard
+- customer upload link এবং QR code
+- upload হলে ফাইল "অনুমোদনের অপেক্ষায়" থাকে
+- admin Preview করে "অনুমোদন ও প্রিন্ট" দিলে job queue-তে যায়
+- Windows Print Agent অনুমোদিত কাজ নেয় এবং দোকানের default printer-এ পাঠায়
+- print success / failure status dashboard-এ দেখা যায়
 
-GitHub-এ আপলোড:
-1. ZIP Extract করুন।
-2. Extract করা ফোল্ডারের ভেতরের সব ফাইল/ফোল্ডার (app.py, render.yaml, Procfile, requirements.txt, templates, static) Repository-র root-এ আপলোড করুন।
-3. README.md নয়, Blueprint Path হিসেবে render.yaml দিন।
+গুরুত্বপূর্ণ সীমাবদ্ধতা:
+1) Render ক্লাউড সার্ভার দোকানের USB/Wi-Fi প্রিন্টারে সরাসরি প্রিন্ট করতে পারে না। দোকানের Windows PC চালু, ইন্টারনেটে যুক্ত এবং Print Agent চালু থাকতে হবে।
+2) এই Agent-এর silent print সমর্থন PDF এবং সাধারণ image ফাইল (PNG/JPG/WEBP/BMP/GIF)। Word/Excel/PPT/TXT ফাইল আপলোড ও ডাউনলোড করা যাবে, কিন্তু এই সংস্করণের Agent সেগুলো silent-print করবে না। প্রয়োজনে আগে PDF-এ export করুন।
+3) Print success মানে Windows print spooler-এ কাজ জমা হয়েছে; কাগজ বাস্তবে বেরিয়েছে তা প্রিন্টার/ড্রাইভার আলাদাভাবে নিশ্চিত করতে পারে না।
+4) Auto print retry নিরাপদে নিজে থেকে করা হয়নি: Agent job claim করার পর PC/নেটওয়ার্ক বন্ধ হলে status "প্রিন্ট হচ্ছে" থাকতে পারে। Admin-কে যাচাই করে প্রয়োজনে Failed/অনুমোদন flow ব্যবহার করতে হবে; duplicate print এড়াতে এটি জরুরি।
+5) আগের মতো DATA_DIR ডিফল্ট /tmp। Render Free-তে restart/redeploy হলে uploads ও SQLite হারাতে পারে। Production-এ persistent disk বা external object storage + managed database ব্যবহার করুন।
 
-Render Free Deploy:
-1. Render Dashboard > New > Blueprint > GitHub Repository নির্বাচন করুন।
-2. Blueprint Path: render.yaml; Branch: main।
-3. Render-এ যদি পেইড প্ল্যান বা কার্ড চায়, Cancel করুন। এই ফাইলের render.yaml Free web service নির্ধারণ করে।
-4. Blueprint review-তে plan free দেখা উচিত। তারপর Apply/Deploy করুন।
-5. Deploy হলে Render-এর তৈরি URL (https://....onrender.com) কপি করুন। Service > Environment-এ PUBLIC_BASE_URL হিসেবে ওই URL বসিয়ে Save করুন।
-6. Environment-এ ADMIN_PASSWORD এবং UPLOAD_CODE auto-generate হবে। ADMIN_PASSWORD-ই admin লগইনের পাসওয়ার্ড। এগুলো কাউকে দেবেন না।
-7. Dashboard খুলুন: https://আপনার-সার্ভিস.onrender.com/login ; username admin, password Render Environment-এর ADMIN_PASSWORD।
-8. Dashboard থেকে QR ডাউনলোড/প্রিন্ট করুন।
+Render সেটআপ:
+- ZIP extract করে সব ফাইল GitHub repository root-এ আপলোড/replace করুন।
+- Render Blueprint redeploy করুন।
+- Render Dashboard > Service > Environment-এ PRINT_AGENT_TOKEN auto-generated থাকবে। এটি কপি করে নিরাপদে রাখুন; কারও সঙ্গে শেয়ার করবেন না।
+- ADMIN_PASSWORD-ও Environment থেকে নিন; ডিফল্ট password ব্যবহার করবেন না।
+- PUBLIC_BASE_URL-এ Render service URL দিন।
 
-গুরুত্বপূর্ণ Free Hosting সীমাবদ্ধতা:
-- Render Free service idle হলে spin down হতে পারে এবং জেগে উঠতে সময় লাগতে পারে।
-- Free service-এ persistent disk নেই। তাই আপলোড করা ফাইল ও SQLite ডাটাবেস restart, redeploy বা instance পরিবর্তনে হারিয়ে যেতে পারে। বাস্তব দোকানের স্থায়ী ফাইল সংরক্ষণের জন্য এটি উপযুক্ত নয়।
-- এই সংস্করণে ডাটা /tmp-এ রাখা হয়, যাতে persistent disk না থাকলেও অ্যাপ চালু হয়; এটি স্থায়ী স্টোরেজ নয়। গুরুত্বপূর্ণ কাস্টমার ফাইলের একমাত্র কপি হিসেবে ব্যবহার করবেন না।
-- সর্বোচ্চ আপলোড 50MB; প্রয়োজন হলে MAX_UPLOAD_MB environment variable বদলান।
-- QR upload link যার কাছে থাকবে, সে ফাইল পাঠাতে পারবে। QR সীমিতভাবে বিতরণ করুন।
-- Print/দেখুন বাটন ফাইল ব্রাউজারে খোলে; সেখান থেকে ব্রাউজারের Print ব্যবহার করতে হবে। ক্লাউড সার্ভার সরাসরি দোকানের প্রিন্টারে প্রিন্ট পাঠাতে পারে না।
-- এই ZIP নিজে থেকে deploy হয় না; GitHub ও Render-এ আপনার অনুমোদন প্রয়োজন।
+দোকানের Windows PC:
+1) Python 3.10+ এবং SumatraPDF ইনস্টল করুন।
+2) PowerShell খুলে প্রজেক্ট ফোল্ডারে যান।
+3) চালান: py -m pip install -r requirements-agent.txt
+4) নিচের Environment variables নিজের মান দিয়ে সেট করুন:
+   $env:QUICKDROP_URL="https://YOUR-SERVICE.onrender.com"
+   $env:PRINT_AGENT_TOKEN="Render-এর PRINT_AGENT_TOKEN"
+   # SumatraPDF অন্য জায়গায় থাকলে:
+   $env:SUMATRA_PDF_EXE="C:\Program Files\SumatraPDF\SumatraPDF.exe"
+5) Windows Settings > Printers & scanners-এ সঠিক প্রিন্টারকে Default করুন।
+6) Agent চালান: py windows_print_agent.py
+7) Agent চালু রেখে Dashboard থেকে একটি test PDF upload করে approve করুন।
+
+ব্যবহার:
+Customer upload -> Waiting for approval -> Admin Preview -> Approve & Print -> Agent -> Default printer -> Completed/Failed
+
+Security:
+- PRINT_AGENT_TOKEN একটি গোপন API credential; chat, screenshot বা public GitHub-এ প্রকাশ করবেন না।
+- Render Environment-এ token বদলালে Windows Agent-এও নতুন token দিতে হবে।
+- এই প্যাকেজ নিজে থেকে GitHub বা Render-এ deploy করে না; আপনার অনুমোদন প্রয়োজন।
